@@ -321,6 +321,12 @@ def main() -> None:
                 "Could not validate token on startup (network may be unavailable). "
                 "Server will start anyway."
             )
+        finally:
+            # Reset client state: asyncio.run() closes its event loop, so the
+            # http_client and semaphore created during validation are now stale.
+            # They must be recreated inside the event loop that mcp.run() starts.
+            from .core.client import reset_client_state
+            reset_client_state()
 
     log_info("Use Ctrl+C to stop the server")
 

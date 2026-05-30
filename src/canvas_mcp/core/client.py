@@ -114,6 +114,17 @@ async def cleanup_http_client() -> None:
         http_client = None
 
 
+def reset_client_state() -> None:
+    """Reset global client state after asyncio.run() closes its event loop.
+
+    Call this after any asyncio.run() call in server startup so the http_client
+    and semaphore are recreated in the new event loop started by mcp.run().
+    """
+    global http_client, _request_semaphore
+    http_client = None
+    _request_semaphore = None
+
+
 async def make_canvas_request(
     method: str,
     endpoint: str,
