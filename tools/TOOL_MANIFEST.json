@@ -1467,6 +1467,141 @@
       ]
     },
     {
+      "name": "list_outcomes",
+      "category": "educator",
+      "description": "List the learning outcomes defined in a course, grouped by outcome group.",
+      "parameters": [
+        {
+          "name": "course_identifier",
+          "type": "string | integer",
+          "required": true,
+          "description": "Course code or Canvas ID"
+        }
+      ],
+      "returns": "Each outcome group with its outcomes (id, title, description, mastery scale). Canvas-authored text is provenance-fenced.",
+      "examples": [
+        "What learning outcomes does BADM 350 have?"
+      ]
+    },
+    {
+      "name": "get_outcome",
+      "category": "educator",
+      "description": "Get the full detail of a single learning outcome by its ID.",
+      "parameters": [
+        {
+          "name": "outcome_id",
+          "type": "string | integer",
+          "required": true,
+          "description": "Canvas outcome ID (from list_outcomes)"
+        }
+      ],
+      "returns": "Outcome title, description, points_possible, mastery_points, calculation method, and mastery scale. Provenance-fenced.",
+      "examples": [
+        "Show me outcome 4521"
+      ]
+    },
+    {
+      "name": "create_outcome",
+      "category": "educator",
+      "description": "Create a new learning outcome in a course, linked into an outcome group.",
+      "parameters": [
+        {
+          "name": "course_identifier",
+          "type": "string | integer",
+          "required": true,
+          "description": "Course code or Canvas ID"
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": true,
+          "description": "Outcome title"
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "required": false,
+          "description": "Longer description of what the outcome measures"
+        },
+        {
+          "name": "display_name",
+          "type": "string",
+          "required": false,
+          "description": "Friendly name used in reports (defaults to title)"
+        },
+        {
+          "name": "group_id",
+          "type": "string | integer",
+          "required": false,
+          "description": "Outcome group to create it in (default: the course root group)"
+        },
+        {
+          "name": "mastery_points",
+          "type": "number",
+          "required": false,
+          "description": "Points at or above which the outcome counts as mastered"
+        },
+        {
+          "name": "ratings",
+          "type": "string",
+          "required": false,
+          "description": "JSON array of {description, points} mastery-scale levels"
+        },
+        {
+          "name": "calculation_method",
+          "type": "string",
+          "required": false,
+          "description": "One of decaying_average, weighted_average, n_mastery, latest, highest, average"
+        },
+        {
+          "name": "calculation_int",
+          "type": "integer",
+          "required": false,
+          "description": "Parameter for decaying_average / weighted_average / n_mastery (Canvas default: 65)"
+        }
+      ],
+      "returns": "Created outcome detail, or an unconfirmed-write warning if Canvas returned no outcome ID",
+      "examples": [
+        "Add a learning outcome 'Evaluate source credibility' to BADM 350"
+      ],
+      "notes": "The outcome is created and linked into an outcome group in one call. With no group_id it lands in the course's root outcome group. Align it to a rubric criterion via create_rubric (learning_outcome_id on the criterion)."
+    },
+    {
+      "name": "create_outcome_group",
+      "category": "educator",
+      "description": "Create a new outcome group (folder) in a course.",
+      "parameters": [
+        {
+          "name": "course_identifier",
+          "type": "string | integer",
+          "required": true,
+          "description": "Course code or Canvas ID"
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": true,
+          "description": "Title of the new outcome group"
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "required": false,
+          "description": "Optional description of the group"
+        },
+        {
+          "name": "parent_group_id",
+          "type": "string | integer",
+          "required": false,
+          "description": "Group to nest this under (default: the course root group)"
+        }
+      ],
+      "returns": "Created group ID and title, or an unconfirmed-write warning if Canvas returned no group ID",
+      "examples": [
+        "Create an outcome group called 'Unit 1 Outcomes'"
+      ]
+    },
+    {
       "name": "create_rubric",
       "category": "educator",
       "description": "Create a new rubric in a course, optionally associating it with an assignment.",

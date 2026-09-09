@@ -548,6 +548,14 @@ Uses bracket-notation form-data encoding required by the Canvas rubric API.
 - `free_form_criterion_comments` (optional): Allow free-form comments per criterion (default: false)
 
 **Criteria JSON format:**
+
+Per-criterion optional fields, beyond `description` / `points` / `long_description` / `ratings`:
+
+- `learning_outcome_id`: Canvas outcome ID (from `list_outcomes`) to align this criterion to a learning outcome. Canvas then copies the outcome's mastery scale onto the criterion, so any `ratings` given alongside are ignored.
+- `mastery_points`: mastery threshold for an outcome-aligned criterion
+- `ignore_for_scoring`: exclude the criterion from the rubric total
+- `criterion_use_range`: allow scoring anywhere within a rating's point range
+
 ```json
 {
   "c1": {
@@ -558,6 +566,12 @@ Uses bracket-notation form-data encoding required by the Canvas rubric API.
       {"description": "Satisfactory", "points": 7},
       {"description": "Needs Work", "points": 3}
     ]
+  },
+  "c_outcome": {
+    "description": "Evaluates source credibility",
+    "points": 4,
+    "learning_outcome_id": 8812,
+    "mastery_points": 3
   },
   "c2": {
     "description": "Grammar",
@@ -721,6 +735,77 @@ Grade multiple submissions concurrently.
 - Automatically validates rubric configuration before grading
 - Use `dry_run=true` to preview grades before applying
 - For custom bulk grading logic that can return selected output, consider `execute_typescript` with `bulkGrade` from the code execution API
+
+---
+
+### Learning Outcomes
+
+Canvas keeps learning outcomes in a per-course tree of **outcome groups**; every course has one root group, and an outcome becomes usable in the course by being linked into a group. To use an outcome in grading, align a rubric criterion to it (`learning_outcome_id` on the criterion in `create_rubric`).
+
+There is no update-outcome or delete-outcome tool — do those in the Canvas UI.
+
+#### `list_outcomes`
+List the learning outcomes defined in a course, grouped by outcome group. Canvas-authored titles and descriptions are provenance-fenced.
+
+**Parameters:**
+- `course_identifier`: Course code or ID
+
+**Example:**
+```
+"What learning outcomes does BADM 350 have?"
+```
+
+---
+
+#### `get_outcome`
+Full detail of a single outcome by ID: description, `points_possible`, `mastery_points`, calculation method, and the mastery scale.
+
+**Parameters:**
+- `outcome_id`: Canvas outcome ID (from `list_outcomes`)
+
+---
+
+#### `create_outcome`
+Create a new learning outcome in a course. The outcome is created and linked into an outcome group in one call; with no `group_id` it lands in the course's root outcome group.
+
+**Parameters:**
+- `course_identifier`: Course code or ID
+- `title`: Outcome title
+- `description` (optional): What the outcome measures
+- `display_name` (optional): Friendly name used in reports (defaults to title)
+- `group_id` (optional): Outcome group to create it in (default: the course root group)
+- `mastery_points` (optional): Points at or above which the outcome counts as mastered
+- `ratings` (optional): JSON array of `{description, points}` mastery-scale levels
+- `calculation_method` (optional): `decaying_average`, `weighted_average`, `n_mastery`, `latest`, `highest`, or `average`
+- `calculation_int` (optional): parameter for `decaying_average` / `weighted_average` / `n_mastery` (Canvas default: 65)
+
+**`ratings` JSON:**
+```json
+[
+  {"description": "Exceeds", "points": 4},
+  {"description": "Meets", "points": 3},
+  {"description": "Approaching", "points": 2},
+  {"description": "Below", "points": 1}
+]
+```
+
+**Example:**
+```
+"Add a learning outcome 'Evaluate source credibility' to BADM 350 with a 4-point mastery scale, mastery at 3"
+```
+
+The tool checks that Canvas returned an outcome ID rather than trusting the HTTP 200; if it did not, you get an unconfirmed-write warning instead of a false success.
+
+---
+
+#### `create_outcome_group`
+Create a new outcome group (folder) in a course, nested under the root group unless `parent_group_id` is given.
+
+**Parameters:**
+- `course_identifier`: Course code or ID
+- `title`: Title of the new outcome group
+- `description` (optional): Description of the group
+- `parent_group_id` (optional): Group to nest this under (default: the course root group)
 
 ---
 

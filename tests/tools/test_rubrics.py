@@ -189,6 +189,49 @@ class TestBuildRubricCreateFormData:
         }
         assert descriptions == {"First", "Second"}
 
+    def test_criterion_outcome_alignment_fields(self):
+        """learning_outcome_id and friends are emitted in bracket notation."""
+        criteria = {
+            "c1": {
+                "description": "Evaluates sources",
+                "points": 4.0,
+                "learning_outcome_id": 8812,
+                "mastery_points": 3,
+                "ignore_for_scoring": True,
+                "criterion_use_range": True,
+                "ratings": [],
+            }
+        }
+        data = build_rubric_create_form_data("R", criteria)
+        assert data["rubric[criteria][0][learning_outcome_id]"] == "8812"
+        assert data["rubric[criteria][0][mastery_points]"] == "3.0"
+        assert data["rubric[criteria][0][ignore_for_scoring]"] == "1"
+        assert data["rubric[criteria][0][criterion_use_range]"] == "1"
+
+    def test_criterion_without_outcome_alignment_omits_fields(self):
+        """A plain criterion carries none of the outcome-alignment keys."""
+        criteria = {"c1": {"description": "Q", "points": 5.0, "ratings": []}}
+        data = build_rubric_create_form_data("R", criteria)
+        assert not any("learning_outcome_id" in k for k in data)
+        assert not any("mastery_points" in k for k in data)
+
+    def test_validate_criteria_rejects_non_integer_outcome_id(self):
+        """learning_outcome_id must be an integer ID."""
+        criteria_json = json.dumps(
+            {"c1": {"description": "Q", "points": 5, "learning_outcome_id": "abc"}}
+        )
+        with pytest.raises(ValueError, match="learning_outcome_id"):
+            validate_rubric_criteria(criteria_json)
+
+    def test_validate_criteria_accepts_outcome_alignment(self):
+        """A well-formed outcome-aligned criterion validates."""
+        criteria_json = json.dumps(
+            {"c1": {"description": "Q", "points": 4, "learning_outcome_id": 77,
+                    "mastery_points": 3}}
+        )
+        parsed = validate_rubric_criteria(criteria_json)
+        assert parsed["c1"]["learning_outcome_id"] == 77
+
     def test_dict_format_ratings(self):
         """Ratings in object/dict format are normalized to a list."""
         criteria = {

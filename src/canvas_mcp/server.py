@@ -49,6 +49,7 @@ from .tools import (
     register_educator_module_tools,
     register_educator_page_crud_tools,
     register_enrollment_tools,
+    register_outcome_tools,
     register_page_tools,
     register_peer_review_comment_tools,
     register_peer_review_tools,
@@ -461,6 +462,7 @@ def register_all_tools(mcp: FastMCP, role: str = "all") -> None:
         register_page_tools(mcp)
         register_educator_page_crud_tools(mcp)
         register_rubric_tools(mcp)
+        register_outcome_tools(mcp)
         register_peer_review_tools(mcp)
         register_peer_review_comment_tools(mcp)
         register_educator_messaging_tools(mcp)
