@@ -197,6 +197,33 @@ async def _resolve_group_id(
     return str(groups[0].get("id")), None
 
 
+async def _groups_linking_outcome(
+    course_id: str | int, outcome_id: str | int
+) -> list[str]:
+    """Return the IDs of every outcome group in the course that links this outcome."""
+    groups = await fetch_all_paginated_results(
+        f"/courses/{course_id}/outcome_groups"
+    )
+    if not isinstance(groups, list):
+        return []
+
+    linking: list[str] = []
+    target = str(outcome_id)
+    for group in groups:
+        if not isinstance(group, dict):
+            continue
+        gid = group.get("id")
+        links = await fetch_all_paginated_results(
+            f"/courses/{course_id}/outcome_groups/{gid}/outcomes"
+        )
+        for link in links if isinstance(links, list) else []:
+            outcome = link.get("outcome") if isinstance(link, dict) else None
+            if isinstance(outcome, dict) and str(outcome.get("id")) == target:
+                linking.append(str(gid))
+                break
+    return linking
+
+
 def register_outcome_tools(mcp: FastMCP) -> None:
     """Register all learning-outcome MCP tools."""
 
@@ -435,4 +462,85 @@ def register_outcome_tools(mcp: FastMCP) -> None:
         result += fence_untrusted(
             f"  Title: {response.get('title', title)}", "Canvas outcome group"
         )
+        return result
+
+    @mcp.tool(
+        annotations=ToolAnnotations(destructive_hint=True, idempotent_hint=True)
+    )
+    @validate_params
+    async def move_outcome(
+        course_identifier: str | int,
+        outcome_id: str | int,
+        to_group_id: str | int,
+        from_group_id: str | int | None = None,
+    ) -> str:
+        """Move a learning outcome from one outcome group to another.
+
+        Links the outcome into ``to_group_id`` and unlinks it from its current
+        group. With no ``from_group_id`` the current group is looked up; if the
+        outcome is linked in more than one group you must name which one to move
+        it out of.
+
+        Args:
+            course_identifier: Course code or Canvas ID
+            outcome_id: Canvas outcome ID (from list_outcomes)
+            to_group_id: Outcome group to move the outcome into
+            from_group_id: Group to move it out of (default: auto-detected)
+        """
+        course_id = await get_course_id(course_identifier)
+
+        if from_group_id is None:
+            current = await _groups_linking_outcome(course_id, outcome_id)
+            if not current:
+                return (
+                    f"Error: outcome {outcome_id} is not linked into any outcome "
+                    f"group in this course — nothing to move."
+                )
+            if len(current) > 1:
+                return (
+                    f"Error: outcome {outcome_id} is linked in multiple groups "
+                    f"({', '.join(current)}). Pass from_group_id to say which one "
+                    f"to move it out of."
+                )
+            from_group_id = current[0]
+
+        if str(from_group_id) == str(to_group_id):
+            return f"Outcome {outcome_id} is already in group {to_group_id}; nothing to do."
+
+        response = await make_canvas_request(
+            "post",
+            f"/courses/{course_id}/outcome_groups/{to_group_id}/outcomes",
+            data={
+                "outcome_id": str(outcome_id),
+                "move_from": str(from_group_id),
+            },
+            use_form_data=True,
+        )
+        if isinstance(response, dict) and "error" in response:
+            return f"Error moving outcome: {response['error']}"
+
+        course_display = await get_course_code(course_id) or course_identifier
+        landed_group = response.get("outcome_group") if isinstance(response, dict) else None
+        landed_id = landed_group.get("id") if isinstance(landed_group, dict) else None
+        if str(landed_id) != str(to_group_id):
+            return unconfirmed_write_warning(
+                f"outcome {outcome_id} was moved into group {to_group_id}",
+                {
+                    "Course": course_display,
+                    "From group": from_group_id,
+                    "To group": to_group_id,
+                    "Group Canvas reported": landed_id,
+                },
+                "Canvas accepted the request but did not confirm the new link. "
+                "Check the course Outcomes page.",
+            )
+
+        outcome = _linked_outcome(response)
+        result = "Outcome moved successfully!\n\n"
+        result += f"Course: {course_display}\n"
+        result += f"Outcome ID: {outcome_id}\n"
+        result += f"From group: {from_group_id}\n"
+        result += f"To group: {to_group_id}\n"
+        if outcome:
+            result += "\n" + format_outcome(outcome)
         return result

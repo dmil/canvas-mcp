@@ -10,14 +10,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **Learning-outcome tools** (educator): `list_outcomes`, `get_outcome`,
-  `create_outcome`, and `create_outcome_group`. `create_outcome` creates and
-  links an outcome into an outcome group in one call (defaulting to the course
-  root group), takes an optional mastery `ratings` scale and calculation method,
-  and verifies Canvas returned an outcome ID rather than trusting the HTTP 200.
-  `create_rubric` criteria now accept `learning_outcome_id` (plus
-  `mastery_points`, `ignore_for_scoring`, `criterion_use_range`) to align a
-  rubric criterion to a learning outcome. Read tools provenance-fence
-  Canvas-authored outcome text. Tool count 101 → 105.
+  `create_outcome`, `create_outcome_group`, and `move_outcome`. `create_outcome`
+  creates and links an outcome into an outcome group in one call (defaulting to
+  the course root group), takes an optional mastery `ratings` scale and
+  calculation method, and verifies Canvas returned an outcome ID rather than
+  trusting the HTTP 200. `move_outcome` re-files an outcome between groups
+  (source group auto-detected). `create_rubric` criteria now accept
+  `learning_outcome_id` (plus `mastery_points`, `ignore_for_scoring`,
+  `criterion_use_range`) to align a rubric criterion to a learning outcome. Read
+  tools provenance-fence Canvas-authored outcome text. Tool count 101 → 106.
 
 ### Changed
 

@@ -112,6 +112,7 @@ class TestOutcomeTools:
             "get_outcome",
             "create_outcome",
             "create_outcome_group",
+            "move_outcome",
         } <= names
 
     # ---- list_outcomes ----
@@ -297,3 +298,128 @@ class TestOutcomeTools:
             {"course_identifier": "TEST101", "title": "Unit 1"},
         )
         assert "Error creating outcome group" in result.content[0].text
+
+    # ---- move_outcome ----
+
+    @pytest.mark.asyncio
+    async def test_move_outcome_with_explicit_source(
+        self, mcp, mock_canvas_request, mock_course_id, mock_course_code
+    ):
+        mock_canvas_request.return_value = {
+            "outcome_group": {"id": 20},
+            "outcome": {"id": 55, "title": "Evaluate sources"},
+        }
+        register_outcome_tools(mcp)
+        result = await _call_tool(
+            mcp,
+            "move_outcome",
+            {
+                "course_identifier": "TEST101",
+                "outcome_id": 55,
+                "to_group_id": 20,
+                "from_group_id": 10,
+            },
+        )
+        text = result.content[0].text
+        assert "Outcome moved successfully" in text
+        assert "From group: 10" in text
+        endpoint = mock_canvas_request.call_args.args[1]
+        assert endpoint == "/courses/12345/outcome_groups/20/outcomes"
+        sent = mock_canvas_request.call_args.kwargs["data"]
+        assert sent == {"outcome_id": "55", "move_from": "10"}
+
+    @pytest.mark.asyncio
+    async def test_move_outcome_autodetects_source(
+        self, mcp, mock_canvas_request, mock_fetch_all, mock_course_id, mock_course_code
+    ):
+        mock_fetch_all.side_effect = [
+            [
+                {"id": 10, "title": "A", "parent_outcome_group": None},
+                {"id": 20, "title": "B", "parent_outcome_group": {"id": 10}},
+            ],
+            [{"outcome": {"id": 55}}],  # group 10 links it
+            [],  # group 20 does not
+        ]
+        mock_canvas_request.return_value = {
+            "outcome_group": {"id": 20},
+            "outcome": {"id": 55, "title": "X"},
+        }
+        register_outcome_tools(mcp)
+        result = await _call_tool(
+            mcp,
+            "move_outcome",
+            {"course_identifier": "TEST101", "outcome_id": 55, "to_group_id": 20},
+        )
+        assert "From group: 10" in result.content[0].text
+
+    @pytest.mark.asyncio
+    async def test_move_outcome_ambiguous_source(
+        self, mcp, mock_fetch_all, mock_course_id
+    ):
+        mock_fetch_all.side_effect = [
+            [
+                {"id": 10, "parent_outcome_group": None},
+                {"id": 20, "parent_outcome_group": {"id": 10}},
+            ],
+            [{"outcome": {"id": 55}}],
+            [{"outcome": {"id": 55}}],
+        ]
+        register_outcome_tools(mcp)
+        result = await _call_tool(
+            mcp,
+            "move_outcome",
+            {"course_identifier": "TEST101", "outcome_id": 55, "to_group_id": 30},
+        )
+        assert "multiple groups" in result.content[0].text
+
+    @pytest.mark.asyncio
+    async def test_move_outcome_not_linked_anywhere(
+        self, mcp, mock_fetch_all, mock_course_id
+    ):
+        mock_fetch_all.side_effect = [
+            [{"id": 10, "parent_outcome_group": None}],
+            [],
+        ]
+        register_outcome_tools(mcp)
+        result = await _call_tool(
+            mcp,
+            "move_outcome",
+            {"course_identifier": "TEST101", "outcome_id": 55, "to_group_id": 20},
+        )
+        assert "not linked into any outcome group" in result.content[0].text
+
+    @pytest.mark.asyncio
+    async def test_move_outcome_same_group_is_noop(
+        self, mcp, mock_canvas_request, mock_course_id
+    ):
+        register_outcome_tools(mcp)
+        result = await _call_tool(
+            mcp,
+            "move_outcome",
+            {
+                "course_identifier": "TEST101",
+                "outcome_id": 55,
+                "to_group_id": 10,
+                "from_group_id": 10,
+            },
+        )
+        assert "already in group 10" in result.content[0].text
+        mock_canvas_request.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_move_outcome_api_error(
+        self, mcp, mock_canvas_request, mock_course_id, mock_course_code
+    ):
+        mock_canvas_request.return_value = {"error": "Forbidden"}
+        register_outcome_tools(mcp)
+        result = await _call_tool(
+            mcp,
+            "move_outcome",
+            {
+                "course_identifier": "TEST101",
+                "outcome_id": 55,
+                "to_group_id": 20,
+                "from_group_id": 10,
+            },
+        )
+        assert "Error moving outcome" in result.content[0].text

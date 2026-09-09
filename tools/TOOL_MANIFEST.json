@@ -1602,6 +1602,42 @@
       ]
     },
     {
+      "name": "move_outcome",
+      "category": "educator",
+      "description": "Move a learning outcome from one outcome group to another.",
+      "parameters": [
+        {
+          "name": "course_identifier",
+          "type": "string | integer",
+          "required": true,
+          "description": "Course code or Canvas ID"
+        },
+        {
+          "name": "outcome_id",
+          "type": "string | integer",
+          "required": true,
+          "description": "Canvas outcome ID (from list_outcomes)"
+        },
+        {
+          "name": "to_group_id",
+          "type": "string | integer",
+          "required": true,
+          "description": "Outcome group to move the outcome into"
+        },
+        {
+          "name": "from_group_id",
+          "type": "string | integer",
+          "required": false,
+          "description": "Group to move it out of (default: auto-detected; required if the outcome is linked in more than one group)"
+        }
+      ],
+      "returns": "Confirmation with from/to group IDs, or an unconfirmed-write warning if Canvas did not confirm the new link",
+      "examples": [
+        "Move outcome 4521 into the 'Unit 2' group"
+      ],
+      "notes": "Links the outcome into to_group_id and unlinks it from its current group (Canvas move_from). Auto-detects the source group unless the outcome is linked in multiple groups."
+    },
+    {
       "name": "create_rubric",
       "category": "educator",
       "description": "Create a new rubric in a course, optionally associating it with an assignment.",

@@ -809,6 +809,22 @@ Create a new outcome group (folder) in a course, nested under the root group unl
 
 ---
 
+#### `move_outcome`
+Move a learning outcome from one outcome group to another. Links it into `to_group_id` and unlinks it from its current group.
+
+**Parameters:**
+- `course_identifier`: Course code or ID
+- `outcome_id`: Canvas outcome ID (from `list_outcomes`)
+- `to_group_id`: Outcome group to move the outcome into
+- `from_group_id` (optional): Group to move it out of. Auto-detected if omitted; **required** when the outcome is linked in more than one group.
+
+**Example:**
+```
+"Move the 'Evaluate source credibility' outcome into the Unit 2 group"
+```
+
+---
+
 ### Student Analytics
 
 #### `get_student_analytics`
