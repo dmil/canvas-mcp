@@ -21,6 +21,7 @@ from .messaging import (
     register_shared_messaging_tools,
 )
 from .modules import register_educator_module_tools, register_shared_module_tools
+from .outcomes import register_outcome_tools
 from .pages import register_educator_page_crud_tools, register_page_tools
 from .peer_review_comments import register_peer_review_comment_tools
 from .peer_reviews import register_peer_review_tools
@@ -43,6 +44,7 @@ __all__ = [
     'register_educator_messaging_tools',
     'register_educator_module_tools',
     'register_educator_page_crud_tools',
+    'register_outcome_tools',
     'register_page_tools',
     'register_peer_review_comment_tools',
     'register_peer_review_tools',

@@ -97,10 +97,15 @@ Course management, grading, and analytics. Requires instructor/TA role.
 | `list_rubrics` | List rubrics in a course |
 | `get_rubric` | View rubric details (by rubric_id or assignment_id) |
 | `get_rubric_assessment` | View rubric assessment for a student submission |
-| `create_rubric` | Create rubric with criteria, ratings, and optional assignment association |
+| `create_rubric` | Create rubric with criteria, ratings, and optional assignment association. A criterion may carry `learning_outcome_id` (from `list_outcomes`) to align it to a learning outcome |
 | `create_rubric_from_csv` | Create rubric(s) from a CSV string. Requires a `Rubric Name` column; imported rubrics are `Draft` and do **not** appear in `list_rubrics` |
 | `associate_rubric` | Associate existing rubric with an assignment |
 | `grade_with_rubric` | Grade single submission with rubric |
+| `list_outcomes` | List a course's learning outcomes, grouped by outcome group |
+| `get_outcome` | Full detail of one outcome (mastery scale, calculation method) by ID |
+| `create_outcome` | Create a learning outcome in a course (title, description, mastery scale). Lands in the root outcome group unless `group_id` is given |
+| `create_outcome_group` | Create an outcome group (folder), nested under the root group unless `parent_group_id` is given |
+| `move_outcome` | Move an outcome from one outcome group to another (source group auto-detected unless it is linked in several) |
 | `bulk_grade_submissions` | Grade multiple submissions efficiently |
 | `send_conversation` | Message students. Exactly one plain numeric user ID sends immediately; **multiple recipients or any `course_*`/`group_*` alias are two calls** — preview + confirmation token first, then confirm with identical arguments |
 | `send_bulk_messages_from_list` | Templated bulk messaging. **Two calls:** the first returns a preview + confirmation token and sends nothing; show the preview to the educator, then call again with the token and identical arguments. The token is single-use and dies if any argument changed |
@@ -326,6 +331,8 @@ Some Canvas API endpoints have bugs or limitations that prevent certain operatio
 **Working rubric tools:** `create_rubric`, `list_rubrics`, `get_rubric`, `get_rubric_assessment`, `associate_rubric`, `grade_with_rubric`, `bulk_grade_submissions`
 
 **Rubric workflow:** Use `create_rubric` to create rubrics programmatically. Edit rubrics via Canvas UI when needed, then use `associate_rubric` to link them to assignments.
+
+**Outcome workflow:** `list_outcomes` / `get_outcome` to read; `create_outcome` (optionally `create_outcome_group` first) to add one; `move_outcome` to re-file one between groups. To use an outcome in grading, align a rubric criterion to it: pass `learning_outcome_id` on that criterion in `create_rubric`. There is no update-outcome or delete-outcome tool — do those in the Canvas UI. Outcome writes go through Canvas's documented form-encoded endpoints; the tools verify an outcome/link ID came back rather than trusting the HTTP 200.
 
 ### Data Access Rules
 | User Type | Can Access |

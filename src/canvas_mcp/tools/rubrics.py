@@ -103,6 +103,29 @@ def validate_rubric_criteria(criteria_json: str) -> dict[str, Any]:
         except (ValueError, TypeError) as err:
             raise ValueError(f"Criterion {criterion_key} points must be a valid number") from err
 
+        # Optional outcome alignment: setting learning_outcome_id turns this
+        # criterion into an outcome-aligned row (Canvas pulls the rating scale
+        # from the outcome). mastery_points sets the row's mastery threshold.
+        if "learning_outcome_id" in criterion_data:
+            try:
+                int(criterion_data["learning_outcome_id"])
+            except (ValueError, TypeError) as err:
+                raise ValueError(
+                    f"Criterion {criterion_key} learning_outcome_id must be an integer ID"
+                ) from err
+
+        if "mastery_points" in criterion_data:
+            try:
+                mastery = float(criterion_data["mastery_points"])
+                if mastery < 0:
+                    raise ValueError(
+                        f"Criterion {criterion_key} mastery_points must be non-negative"
+                    )
+            except (ValueError, TypeError) as err:
+                raise ValueError(
+                    f"Criterion {criterion_key} mastery_points must be a valid number"
+                ) from err
+
         # Validate ratings if present - handle both object and array formats
         if "ratings" in criterion_data:
             ratings = criterion_data["ratings"]
@@ -354,6 +377,19 @@ def build_rubric_create_form_data(
         long_desc = criterion_data.get("long_description", "")
         if long_desc:
             form_data[f"{prefix}[long_description]"] = str(long_desc)
+
+        # Outcome alignment (optional). Canvas copies the outcome's mastery
+        # scale onto the criterion, so ratings passed alongside are ignored.
+        outcome_id = criterion_data.get("learning_outcome_id")
+        if outcome_id not in (None, ""):
+            form_data[f"{prefix}[learning_outcome_id]"] = str(int(outcome_id))
+        mastery_points = criterion_data.get("mastery_points")
+        if mastery_points is not None:
+            form_data[f"{prefix}[mastery_points]"] = str(float(mastery_points))
+        if criterion_data.get("ignore_for_scoring"):
+            form_data[f"{prefix}[ignore_for_scoring]"] = "1"
+        if criterion_data.get("criterion_use_range"):
+            form_data[f"{prefix}[criterion_use_range]"] = "1"
 
         ratings = criterion_data.get("ratings", [])
 
@@ -1147,6 +1183,12 @@ def register_rubric_tools(mcp: FastMCP) -> None:
         - ``description`` (required): Short criterion label shown in the rubric grid
         - ``points`` (required): Maximum points for this criterion (non-negative number)
         - ``long_description`` (optional): Detailed criterion description
+        - ``learning_outcome_id`` (optional): Canvas outcome ID to align this
+          criterion to (from ``list_outcomes``). Canvas then copies the outcome's
+          mastery scale onto the criterion, so any ``ratings`` given here are ignored.
+        - ``mastery_points`` (optional): Mastery threshold for an outcome-aligned criterion
+        - ``ignore_for_scoring`` (optional): Exclude this criterion from the rubric total
+        - ``criterion_use_range`` (optional): Score anywhere in a rating's point range
         - ``ratings`` (optional): List (or object) of rating levels, each with:
             - ``description`` (required): Rating label (e.g. "Excellent")
             - ``points`` (required): Points for this rating (non-negative number)
